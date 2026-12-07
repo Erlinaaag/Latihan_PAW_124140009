@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="API KRS")
 
@@ -15,7 +16,79 @@ def beranda():
     return {"pesan": "API KRS berjalan"}
 
 # TODO 1: GET /matkul dengan query sks (opsional) dan batas (bawaan 5 + A)
+@app.get("/matkul")
+def daftar(sks: int | None = None, batas: int = 14): #NIM 124140009 (A = 9) // 5 + 9 = 14
+    hasil = [m for m in DATA if sks is None or m["sks"] == sks]
+    return hasil[:batas]
+
 # TODO 2: GET /matkul/{kode}, 404 bila tidak ada
+@app.get("/matkul/{kode}")
+def detail(kode: str):
+    for m in DATA:
+        if m["kode"] == kode:
+         return m
+    raise HTTPException(status_code=404,
+                        detail="Mata kuliah tidak ditemukan")
+    
 # TODO 3: model MatkulIn dan POST /matkul (201, 409 bila kode sudah ada)
+class MatkulIn(BaseModel):
+    kode: str = Field(pattern=r"^IF\d{2}-\d{5}$")
+    nama: str = Field(min_length=3)
+    sks: int = Field(ge=1, le=6)
+    
+class MatkulOut(MatkulIn):
+    id: int
+        
+@app.post("/matkul", response_model=MatkulOut,
+          status_code=201)
+
+def tambah(m: MatkulIn):
+    for data in DATA:
+        if data["kode"] == m.kode:
+            raise HTTPException(
+                status_code=409,
+                detail="Kode mata kuliah sudah terdaftar"
+            )
+            
+    baru = {"id": len(DATA) + 1, **m.model_dump()}
+    DATA.append(baru)
+    return baru
+
 # TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
+@app.put("/matkul/{kode}", response_model=MatkulIn)
+def ubah(kode: str, m: MatkulIn):
+    for data in DATA:
+        if data["kode"] == kode:
+            data.update(m.model_dump())
+            return data
+        
+    raise HTTPException(
+        status_code=404,
+        detail ="Mata kuliah tidak ditemukan"
+    )
+    
+@app.delete ("/matkul/{kode}", status_code=204)
+def hapus(kode: str):
+    for i, data in enumerate(DATA):
+        if data["kode"] == kode:
+            DATA.pop(i)
+            return
+    raise HTTPException(
+        status_code=404,
+        detail="Mata kuliah tidak ditemukan"
+    )
+
 # TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Tambahkan GET /halo/{nama} yang membalas pesan sapaan
+@app.get("/halo/{nama}")
+def halo(nama: str):
+    return {"pesan": f"Halo,{nama}!"}
+
