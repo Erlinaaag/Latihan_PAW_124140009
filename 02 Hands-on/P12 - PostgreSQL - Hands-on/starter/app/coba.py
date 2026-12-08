@@ -10,7 +10,7 @@ with Session(engine) as db:
         
     baru = Matkul(kode="IF25-21032", nama="Pemrograman Python", sks=3)
     db.add(baru)
-    # db.commit()
-    # db.refresh(baru)
+    db.commit()
+    db.refresh(baru)
     print("id baru", baru.id)
     
