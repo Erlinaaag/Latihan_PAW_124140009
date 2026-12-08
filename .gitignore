@@ -3,3 +3,25 @@ solusi/
 src/
 RPS_MK_IF25-22014.pdf
 .DS_Store
+# Environment
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# React, Next.js, Vite
+node_modules/
+.next/
+dist/
+out/
+.vite/
+
+# Cache dan log
+.cache/
+.pytest_cache/
+*.log
